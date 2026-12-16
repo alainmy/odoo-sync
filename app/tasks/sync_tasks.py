@@ -1614,7 +1614,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                     order_lines.append((0, 0, {
                         "product_id": product_id,
                         "product_uom_qty": int(line.get("quantity", 1)),
-                        "price_unit": float(line.get("price", 0)),
+                        "price_unit": round(float(line.get("price", 0.0)), 2),
                         "name": line.get("name", "Product"),
                         "tax_id": odoo_taxes_ids if odoo_taxes_ids else [instance.tax_included_id],
                     }))
@@ -1647,7 +1647,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         order_lines.append((0, 0, {
                             "product_id": delivery["id"],
                             "product_uom_qty": 1,
-                            "price_unit": round(shipping_line["total"], 2),
+                            "price_unit": shipping_line["total"],
                             "name": f"WC - Delivery - {shipping_line['method_title']}",
                             "tax_id": [(6, 0, taxs)],
                         }))
