@@ -1647,7 +1647,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         order_lines.append((0, 0, {
                             "product_id": delivery["id"],
                             "product_uom_qty": 1,
-                            "price_unit": shipping_line["total"],
+                            "price_unit": round(shipping_line["total"], 2),
                             "name": f"WC - Delivery - {shipping_line['method_title']}",
                             "tax_id": [(6, 0, taxs)],
                         }))
@@ -1672,6 +1672,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
             "partner_invoice_id": billing_odoo_partner_id,
             "partner_shipping_id": shipping_odoo_partner_id,
             "client_order_ref": f"WC-{wc_order_id}",
+            "price_list_id": instance.price_list.odoo_pricelist_id if instance.price_list else None,
             "note": order_data.get("customer_note", ""),
             "state": order_status[order_data["status"]]
         }
