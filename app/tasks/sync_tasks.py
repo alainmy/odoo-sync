@@ -1289,6 +1289,13 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
             limit=1
         )
 
+        # Get taxt setting for price from woo
+        woocommerce_prices_include_tax = wc_request_with_logging(
+            "GET",
+            "settings/tax/woocommerce_prices_include_tax",
+            wcapi=wcapi
+        )
+        woocommerce_prices_include_tax_value = woocommerce_prices_include_tax.get("value") if woocommerce_prices_include_tax else False
         # Fetch WooCommerce customer info
         woo_customer = wc_request_with_logging(
             "GET",
@@ -1611,11 +1618,16 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                     return {"success": False, "error": f"Product with id {line['product_id']} not synced"}
 
                 if product_id:
-                    quantity   = int(line.get("quantity", 1))
-                    base_total = float(line.get("total", 0.0))       # 42.975,21 (sin IVA)
-                    tax_total  = float(line.get("total_tax", 0.0))   #  9.024,79 (IVA)
+                    quantity   = None
+                    base_total = None
+                    tax_total  = None   #  9.024,79 (IVA)
+                    if woocommerce_prices_include_tax_value == "yes":
+                        quantity   = int(line.get("quantity", 1))
+                        base_total = float(line.get("total", 0.0))       # 42.975,21 (sin IVA)
+                        tax_total  = float(line.get("total_tax", 0.0))   #  9.024,79 (IVA)
 
-                    price_unit_con_iva = round((base_total + tax_total) / quantity, 2)  # 52.000,00
+                    price_unit_con_iva = round((base_total + tax_total) / quantity, 2)  if \
+                        woocommerce_prices_include_tax_value == "yes" else round(line["price"], 2)# 52.000,00
                     order_lines.append((0, 0, {
                         "product_id": product_id,
                         "product_uom_qty": int(line.get("quantity", 1)),
