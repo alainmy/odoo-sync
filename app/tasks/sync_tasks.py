@@ -1605,7 +1605,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         "product.product" if line.get(
                             "variation_id") != 0 else "product.template",
                         domain=[("id", "=", product_sync.odoo_id)],
-                        fields=["id", "product_variant_id"]
+                        fields=["id", "product_variant_id","taxes_id"]
                     )
                     logger.info(
                         f"Found product in Odoo for sync record {product_sync.odoo_id}: {products}")
@@ -1625,7 +1625,9 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         quantity   = int(line.get("quantity", 1))
                         base_total = float(line.get("total", 0.0))       # 42.975,21 (sin IVA)
                         tax_total  = float(line.get("total_tax", 0.0))   #  9.024,79 (IVA)
-
+                        product_taxes = products[0]["taxes_id"]
+                    else:
+                        odoo_taxes_ids = product_taxes if product_taxes else odoo_taxes_ids
                     price_unit_con_iva = round((base_total + tax_total) / quantity, 2)  if \
                         woocommerce_prices_include_tax_value == "yes" else round(line["price"], 2)# 52.000,00
                     order_lines.append((0, 0, {
