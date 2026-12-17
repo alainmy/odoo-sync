@@ -1611,10 +1611,15 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                     return {"success": False, "error": f"Product with id {line['product_id']} not synced"}
 
                 if product_id:
+                    quantity   = int(line.get("quantity", 1))
+                    base_total = float(line.get("total", 0.0))       # 42.975,21 (sin IVA)
+                    tax_total  = float(line.get("total_tax", 0.0))   #  9.024,79 (IVA)
+
+                    price_unit_con_iva = round((base_total + tax_total) / quantity, 2)  # 52.000,00
                     order_lines.append((0, 0, {
                         "product_id": product_id,
                         "product_uom_qty": int(line.get("quantity", 1)),
-                        "price_unit": round(float(line.get("price", 0.0)), 2),
+                        "price_unit": round(price_unit_con_iva, 2),
                         "name": line.get("name", "Product"),
                         "tax_id": odoo_taxes_ids if odoo_taxes_ids else [instance.tax_included_id],
                     }))
@@ -1649,7 +1654,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                             "product_uom_qty": 1,
                             "price_unit": shipping_line["total"],
                             "name": f"WC - Delivery - {shipping_line['method_title']}",
-                            "tax_id": [(6, 0, taxs)],
+                            "tax_id": [(6, 0, taxs)] if shipping_line.get("taxes") else []
                         }))
                         logger.info(f"Added delivery {order_lines}")
         # Validate that we have at least one order line
