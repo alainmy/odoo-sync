@@ -54,6 +54,7 @@ def get_ticket_from_andreani(instance,trancking_number):
         data=json.dumps(payload)
     )
     if response.status_code != 200:
+        logger.info(f"BAD REQUEST: {response.status_code}: {response}")
         return None
     ticket = response
     logger.info(f"Ticket response: {ticket}")

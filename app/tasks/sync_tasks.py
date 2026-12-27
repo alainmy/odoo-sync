@@ -1725,6 +1725,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
 
             # Get ticket from Andreani if tracking number is available
             if tracking_number:
+                logger.info(f"TRACKING NUMBER: {tracking_number}")
                 ticket = get_ticket_from_andreani(instance, tracking_number)
                 logger.info(f"Retrieved ticket from Andreani: {ticket}")
                 if ticket:
@@ -1738,6 +1739,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                                 ['res_id', '=', order_id]],
                         fields=['id', 'name'],
                     )
+                    logger.info("ATTACHMENT: {existing_attachments}")
                     # create a attachment in Odoo for the order in odoo if it doesn't already exist
                     if not existing_attachments:
                         order_client.create_attachment(
