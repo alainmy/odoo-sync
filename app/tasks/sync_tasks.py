@@ -1295,7 +1295,8 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
             "settings/tax/woocommerce_prices_include_tax",
             wcapi=wcapi
         )
-        woocommerce_prices_include_tax_value = woocommerce_prices_include_tax.get("value") if woocommerce_prices_include_tax else False
+        woocommerce_prices_include_tax_value = woocommerce_prices_include_tax.get(
+            "value") if woocommerce_prices_include_tax else False
         # Fetch WooCommerce customer info
         woo_customer = wc_request_with_logging(
             "GET",
@@ -1605,7 +1606,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         "product.product" if line.get(
                             "variation_id") != 0 else "product.template",
                         domain=[("id", "=", product_sync.odoo_id)],
-                        fields=["id", "product_variant_id","taxes_id"]
+                        fields=["id", "product_variant_id", "taxes_id"]
                     )
                     logger.info(
                         f"Found product in Odoo for sync record {product_sync.odoo_id}: {products}")
@@ -1618,19 +1619,21 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                     return {"success": False, "error": f"Product with id {line['product_id']} not synced"}
 
                 if product_id:
-                    quantity   = None
+                    quantity = None
                     base_total = None
-                    tax_total  = None   #  9.024,79 (IVA)
+                    tax_total = None  # 9.024,79 (IVA)
                     product_taxes = products[0]["taxes_id"]
                     if woocommerce_prices_include_tax_value == "yes":
-                        quantity   = int(line.get("quantity", 1))
-                        base_total = float(line.get("total", 0.0))       # 42.975,21 (sin IVA)
-                        tax_total  = float(line.get("total_tax", 0.0))   #  9.024,79 (IVA)
-                        
+                        quantity = int(line.get("quantity", 1))
+                        # 42.975,21 (sin IVA)
+                        base_total = float(line.get("total", 0.0))
+                        # 9.024,79 (IVA)
+                        tax_total = float(line.get("total_tax", 0.0))
+
                     else:
                         odoo_taxes_ids = product_taxes if product_taxes else odoo_taxes_ids
-                    price_unit_con_iva = round((base_total + tax_total) / quantity, 2)  if \
-                        woocommerce_prices_include_tax_value == "yes" else round(line["price"], 2)# 52.000,00
+                    price_unit_con_iva = round((base_total + tax_total) / quantity, 2) if \
+                        woocommerce_prices_include_tax_value == "yes" else round(line["price"], 2)  # 52.000,00
                     order_lines.append((0, 0, {
                         "product_id": product_id,
                         "product_uom_qty": int(line.get("quantity", 1)),
@@ -1900,7 +1903,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
             if tracking_number:
                 ticket = get_ticket_from_andreani(instance, tracking_number)
                 logger.info(f"Retrieved ticket from Andreani: {ticket}")
-                if ticket:
+                if ticket and not ticket.get("errors"):
                     # attach the ticket to the order in Odoo
 
                     # search for existing attachments for the order in Odoo
@@ -1920,6 +1923,13 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                             attachment_name=f"Andreani Ticket - {tracking_number}",
                             attachment_content=ticket
                         )
+                else:
+                    message = ticket.get("errors")
+                    order_client.message_post(
+                        model='sale.order',
+                        record_id=order_id,
+                        body=message
+                    )
             if sale_order_data["state"] == "completed" or sale_order_data["state"] == "processing":
 
                 logger.info(
