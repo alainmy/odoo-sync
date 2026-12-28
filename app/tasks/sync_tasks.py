@@ -1928,7 +1928,7 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                     order_client.message_post(
                         model='sale.order',
                         record_id=order_id,
-                        body=message
+                        body=f"Ticket de Andriani no generado({message})"
                     )
             if sale_order_data["state"] == "completed" or sale_order_data["state"] == "processing":
 
