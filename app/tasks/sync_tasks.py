@@ -1657,6 +1657,15 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         TaxSync.instance_id == instance_id
                     ).first()
                     for shipping_line in shipping_lines:
+                        quantity = None
+                        base_total = None
+                        tax_total = None  # 9.024,79 (IVA)
+                        if woocommerce_prices_include_tax_value == "yes":
+                            quantity = 1
+                            # 42.975,21 (sin IVA)
+                            base_total = float(shipping_line.get("total", 0.0))
+                            # 9.024,79 (IVA)
+                            tax_total = float(shipping_line.get("total_tax", 0.0))
                         taxs = []
                         # if shipping_line.get("taxes"):
                         #     taxs = [int(t) for t in odoo_taxes_ids]          # asegura ints
@@ -1666,11 +1675,12 @@ def sync_order_to_odoo(self, order_data: Dict[str, Any], instance_id: int) -> Di
                         #     taxs = [int(taxes_sync_0.odoo_id)]
                         # else:
                         taxs = [instance.tax_included_id]
-
+                        price_unit_con_iva = round((base_total + tax_total) / quantity, 2) if \
+                                                woocommerce_prices_include_tax_value == "yes" else shipping_line["total"]  # 52.000,00
                         order_lines.append((0, 0, {
                             "product_id": delivery["id"],
                             "product_uom_qty": 1,
-                            "price_unit": shipping_line["total"],
+                            "price_unit": price_unit_con_iva,
                             "name": f"WC - Delivery - {shipping_line['method_title']}",
                             "tax_id": [(6, 0, taxs)] if shipping_line.get("taxes") else []
                         }))
